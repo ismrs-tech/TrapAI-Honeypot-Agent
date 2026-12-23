@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#0b1222" />
+  <title>TrapAI Mobile — AI Honeypot App</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body style="background:#050811;">
+  <div class="m-app">
+    <div class="m-statusbar">
+      <span id="mClock">14:52</span>
+      <span>🛡️ TrapAI Shield</span>
+      <span>5G • 98%</span>
+    </div>
+
+    <div class="m-header">
+      <div>
+        <h2>🍯 TrapAI Mobile</h2>
+        <p id="mSubtitle">Offline Honeypot • Synced with Web</p>
+      </div>
+      <span class="offline-pill" style="font-size:9.5px;"><span class="dot-pulse"></span> ACTIVE</span>
+    </div>
+
+    <!-- HOME TAB -->
+    <div class="m-body" id="m-tab-home">
+      <div class="m-alert-banner">
+        <div style="font-size:22px;">🚨</div>
+        <div>
+          <div style="font-size:12.5px;font-weight:800;color:#fecdd3;">Active Scam Intercepted!</div>
+          <div style="font-size:11px;color:#ffe4e6;margin-top:2px;" id="mAlertText">AI Honeypot is baiting the suspect and extracting payment IDs safely.</div>
+        </div>
+      </div>
+
+      <div class="m-stat-row">
+        <div class="m-stat">
+          <strong id="mIOCs" style="color:var(--accent);">0</strong>
+          <span>IOCs Collected</span>
+        </div>
+        <div class="m-stat">
+          <strong id="mRisk" style="color:var(--red);">0/100</strong>
+          <span>Scam Risk Score</span>
+        </div>
+      </div>
+
+      <div class="m-card">
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:8px;">⚡ One-Tap Forward Suspicious SMS</div>
+        <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">Tap any suspicious message to let the AI Honeypot reply automatically and collect scammer details:</p>
+        <div id="mQuickScams" style="display:flex;flex-direction:column;gap:7px;"></div>
+      </div>
+
+      <div class="m-card">
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:8px;">🎭 Choose AI Bait Persona</div>
+        <div id="mPersonas" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+      </div>
+    </div>
+
+    <!-- TRAP CHAT TAB -->
+    <div class="m-body hidden" id="m-tab-chat" style="padding-bottom:6px;">
+      <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;" id="mScenarioChips"></div>
+      <div class="m-chat-list" id="mChatList"></div>
+      <div style="display:flex;gap:6px;margin-top:auto;">
+        <button class="btn btn-primary btn-sm" style="flex:1;justify-content:center;" id="mNextTurn">⏭ Next Demo Turn</button>
+        <button class="btn btn-danger btn-sm" id="mReset">↺</button>
+      </div>
+    </div>
+    <form class="m-input-bar hidden" id="mChatForm">
+      <input class="chat-input" id="mInput" placeholder="Paste scam SMS to trap..." style="padding:8px 10px;font-size:12px;" />
+      <button class="btn btn-primary btn-sm" type="submit">Bait</button>
+    </form>
+
+    <!-- INTEL VAULT TAB -->
+    <div class="m-body hidden" id="m-tab-intel">
+      <div class="m-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:13px;">🔍 Scammer Intel Vault</strong>
+          <button class="btn btn-sm btn-green" id="mCopyVault">Copy All</button>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px;" id="mVaultSummary">Auto-extracted from conversation.</div>
+        <div id="mVaultContent"></div>
+      </div>
+    </div>
+
+    <!-- Q&A DEMO TAB -->
+    <div class="m-body hidden" id="m-tab-qa">
+      <div style="font-size:12px;font-weight:700;color:var(--accent);">💬 Quick Q&amp;A Demo (Offline)</div>
+      <div id="mQAList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+
+    <nav class="m-nav">
+      <button class="active" data-mtab="home"><span class="ico">🏠</span><span>Shield</span></button>
+      <button data-mtab="chat"><span class="ico">💬</span><span>Trap Chat</span></button>
+      <button data-mtab="intel"><span class="ico">🔍</span><span>Intel</span></button>
+      <button data-mtab="qa"><span class="ico">❓</span><span>Q&amp;A</span></button>
+    </nav>
+  </div>
+
+  <div class="m-toast" id="mToast">Synced to Web Dashboard!</div>
+
+  <script src="engine.js"></script>
+  <script>
+    (function () {
+      const E = window.HoneypotEngine;
+      let state = E.loadState();
+
+      const navBtns = document.querySelectorAll('.m-nav button');
+      const mChatForm = document.getElementById('mChatForm');
+      const mToast = document.getElementById('mToast');
+
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+      }
+      function toast(msg) {
+        mToast.textContent = msg;
+        mToast.style.display = 'block';
+        setTimeout(() => { mToast.style.display = 'none'; }, 1500);
+      }
+      function nowTime() {
+        return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+      function syncOut() {
+        E.saveState(state, true);
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'HONEYPOT_SYNC', state }, '*');
+          }
+        } catch (e) {}
+      }
+
+      function switchTab(tab) {
+        navBtns.forEach(b => b.classList.toggle('active', b.dataset.mtab === tab));
+        ['home', 'chat', 'intel', 'qa'].forEach(t => {
+          document.getElementById('m-tab-' + t).classList.toggle('hidden', t !== tab);
+        });
+        mChatForm.classList.toggle('hidden', tab !== 'chat');
+      }
+
+      function sendScam(text) {
+        if (!text.trim()) return;
+        state.messages.push({ role: 'scammer', text: text.trim(), ts: nowTime() });
+        const reply = E.generateBaitReply(text.trim(), state.messages, state.activePersonaId);
+        state.timeWastedSec = (state.timeWastedSec || 0) + 55;
+        syncOut();
+        renderAll();
+        switchTab('chat');
+        toast('Scammer trapped! AI replying...');
+        setTimeout(() => {
+          state.messages.push({ role: 'ai', text: reply, ts: nowTime() });
+          state.timeWastedSec = (state.timeWastedSec || 0) + 35;
+          syncOut();
+          renderAll();
+        }, 380);
+      }
+
+      function renderHome() {
+        const iocs = E.extractIOCs(state.messages);
+        const risk = E.classifyAndScore(state.messages, iocs);
+        document.getElementById('mIOCs').textContent = E.countIOCs(iocs);
+        document.getElementById('mRisk').textContent = risk.score + '/100';
+        document.getElementById('mAlertText').textContent = `${risk.type} • ${E.formatDuration(state.timeWastedSec || 0)} wasted • ${risk.level}`;
+
+        document.getElementById('mQuickScams').innerHTML = E.SCENARIOS.slice(0, 4).map(s => `
+          <button class="scenario-item" data-sc="${s.id}" style="padding:9px 10px;">
+            <div class="scenario-top">
+              <span class="scenario-name" style="font-size:12px;">${esc(s.title)}</span>
+              <span class="badge badge-${s.badge}">${s.badge}</span>
+            </div>
+            <div class="scenario-meta" style="font-size:10.5px;">Tap to intercept on mobile &amp; sync to web</div>
+          </button>
+        `).join('');
+        document.querySelectorAll('#mQuickScams .scenario-item').forEach(b => {
+          b.addEventListener('click', () => {
+            const sc = E.SCENARIOS.find(x => x.id === b.dataset.sc);
+            state.activeScenarioId = sc.id;
+            state.messages = sc.script.slice(0, 2).map(m => ({ role: m.role, text: m.text, ts: nowTime() }));
+            state.scriptCursor = 2;
+            state.timeWastedSec = 95;
+            syncOut();
+            renderAll();
+            switchTab('chat');
+            toast('Forwarded to TrapAI!');
+          });
+        });
+
+        document.getElementById('mPersonas').innerHTML = E.PERSONAS.map(p => `
+          <button class="m-pill-btn ${p.id === state.activePersonaId ? 'active' : ''}" data-mp="${p.id}">${esc(p.name.split(' ')[0])} (${esc(p.tag.split(' ')[0])})</button>
+        `).join('');
+        document.querySelectorAll('#mPersonas .m-pill-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            state.activePersonaId = b.dataset.mp;
+            syncOut();
+            renderHome();
+            toast('Persona switched!');
+          });
+        });
+      }
+
+      function renderChat() {
+        document.getElementById('mScenarioChips').innerHTML = E.SCENARIOS.map(s => `
+          <button class="m-pill-btn ${s.id === state.activeScenarioId ? 'active' : ''}" data-ms="${s.id}">${esc(s.title.split('/')[0].trim())}</button>
+        `).join('');
+        document.querySelectorAll('#mScenarioChips .m-pill-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            const sc = E.SCENARIOS.find(x => x.id === b.dataset.ms);
+            state.activeScenarioId = sc.id;
+            state.messages = sc.script.slice(0, 2).map(m => ({ role: m.role, text: m.text, ts: nowTime() }));
+            state.scriptCursor = 2;
+            syncOut();
+            renderAll();
+          });
+        });
+
+        const p = E.PERSONAS.find(x => x.id === state.activePersonaId) || E.PERSONAS[0];
+        const list = document.getElementById('mChatList');
+        list.innerHTML = state.messages.map(m => `
+          <div class="msg ${m.role}" style="max-width:90%;">
+            <div class="msg-meta">${m.role === 'scammer' ? '🎭 Scammer' : '🤖 ' + esc(p.name.split(' ')[0])} • ${esc(m.ts || '')}</div>
+            <div class="msg-bubble" style="font-size:12px;padding:8px 11px;">${esc(m.text)}</div>
+          </div>
+        `).join('');
+        const body = document.getElementById('m-tab-chat');
+        body.scrollTop = body.scrollHeight;
+      }
+
+      function renderVault() {
+        const iocs = E.extractIOCs(state.messages);
+        const risk = E.classifyAndScore(state.messages, iocs);
+        document.getElementById('mVaultSummary').textContent = `${risk.type} • Severity: ${risk.level} (${risk.score}/100)`;
+        const rows = [
+          ['UPI IDs', iocs.upis, 'warn'],
+          ['Bank Accounts', iocs.accounts, 'warn'],
+          ['IFSC', iocs.ifscs, 'amber'],
+          ['Phones', iocs.phones, 'amber'],
+          ['Phishing URLs', iocs.urls, 'warn'],
+          ['Wallets', iocs.wallets, 'amber'],
+          ['Emails', iocs.emails, ''],
+          ['Aliases/IDs', iocs.aliases, 'green']
+        ];
+        document.getElementById('mVaultContent').innerHTML = rows.map(([label, arr, cls]) => `
+          <div class="ioc-group">
+            <div class="ioc-label"><span>${label}</span><span>${arr.length}</span></div>
+            <div class="ioc-tags">
+              ${arr.length ? arr.map(v => `<span class="ioc-tag ${cls}" style="font-size:10.5px;">${esc(v)}</span>`).join('') : '<span class="ioc-empty">None yet</span>'}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderQA() {
+        document.getElementById('mQAList').innerHTML = E.DEMO_QA.map((q, i) => `
+          <details class="qa-card" ${i === 0 ? 'open' : ''} style="border-radius:12px;">
+            <summary style="padding:11px 13px;font-size:12.2px;">
+              <span class="qa-cat">${esc(q.cat)}</span>
+              <span>${esc(q.q)}</span>
+            </summary>
+            <div class="qa-answer" style="font-size:11.8px;padding:9px 13px 12px;">${esc(q.a)}</div>
+          </details>
+        `).join('');
+      }
+
+      function renderAll() {
+        renderHome();
+        renderChat();
+        renderVault();
+      }
+
+      navBtns.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.mtab)));
+
+      document.getElementById('mNextTurn').addEventListener('click', () => {
+        const sc = E.SCENARIOS.find(x => x.id === state.activeScenarioId) || E.SCENARIOS[0];
+        if (state.scriptCursor < sc.script.length) {
+          const turn = sc.script[state.scriptCursor++];
+          state.messages.push({ role: turn.role, text: turn.text, ts: nowTime() });
+          state.timeWastedSec = (state.timeWastedSec || 0) + 50;
+          syncOut();
+          renderAll();
+        } else {
+          toast('Demo script complete!');
+        }
+      });
+
+      document.getElementById('mReset').addEventListener('click', () => {
+        const sc = E.SCENARIOS.find(x => x.id === state.activeScenarioId) || E.SCENARIOS[0];
+        state.messages = sc.script.slice(0, 1).map(m => ({ role: m.role, text: m.text, ts: nowTime() }));
+        state.scriptCursor = 1;
+        syncOut();
+        renderAll();
+        toast('Reset demo');
+      });
+
+      mChatForm.addEventListener('submit', e => {
+        e.preventDefault();
+        const input = document.getElementById('mInput');
+        sendScam(input.value);
+        input.value = '';
+      });
+
+      document.getElementById('mCopyVault').addEventListener('click', () => {
+        const iocs = E.extractIOCs(state.messages);
+        navigator.clipboard?.writeText(JSON.stringify(iocs, null, 2));
+        toast('IOCs copied!');
+      });
+
+      // Live clock
+      function updateClock() {
+        document.getElementById('mClock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+      }
+      updateClock();
+      setInterval(updateClock, 30000);
+
+      // Sync from Web Dashboard
+      E.onSync(incoming => { state = incoming; renderAll(); });
+      window.addEventListener('message', ev => {
+        if (ev.data && ev.data.type === 'HONEYPOT_SYNC' && ev.data.state) {
+          state = ev.data.state;
+          renderAll();
+        }
+      });
+
+      renderQA();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

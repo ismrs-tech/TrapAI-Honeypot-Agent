@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrapAI — AI Honeypot Agent (Web + Mobile Demo)</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">🍯</div>
+      <div>
+        <h1>TrapAI Honeypot <span class="offline-pill"><span class="dot-pulse"></span> OFFLINE DEMO • NO API</span></h1>
+        <p>AI Honeypot Agent for Collecting Scammer Details — Web &amp; Mobile Prototype</p>
+      </div>
+    </div>
+
+    <div class="view-switcher" role="tablist" aria-label="Application View">
+      <button class="switch-btn active" data-view="web" role="tab">🖥️ Web Dashboard</button>
+      <button class="switch-btn" data-view="dual" role="tab">⚡ Web + Mobile Sync</button>
+      <button class="switch-btn" data-view="mobile" role="tab">📱 Mobile App</button>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn btn-green" id="btnExportReport">📄 Export Cyber Cell Report</button>
+      <a class="btn" href="mobile.html" target="_blank" rel="noopener">↗ Open Mobile</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- WEB & DUAL SHARED TOP VIEW -->
+    <section id="webSection">
+      <!-- KPI Strip -->
+      <div class="kpi-grid">
+        <div class="kpi-card" style="--kpi-color:#38bdf8;">
+          <div class="kpi-label">Active Honeypot Traps</div>
+          <div class="kpi-value" id="kpiTraps">6</div>
+          <div class="kpi-sub">● 4 Personas Online (Simulated)</div>
+        </div>
+        <div class="kpi-card" style="--kpi-color:#f43f5e;">
+          <div class="kpi-label">Scammer IOCs Collected (Live)</div>
+          <div class="kpi-value" id="kpiIOCs">0</div>
+          <div class="kpi-sub" id="kpiIOCSub">UPI • Phone • Account • URL • Wallet</div>
+        </div>
+        <div class="kpi-card" style="--kpi-color:#f59e0b;">
+          <div class="kpi-label">Active Threat Risk Score</div>
+          <div class="kpi-value" id="kpiRisk">0/100</div>
+          <div class="kpi-sub" id="kpiRiskLabel">Awaiting scammer payload</div>
+        </div>
+        <div class="kpi-card" style="--kpi-color:#10b981;">
+          <div class="kpi-label">Scammer Time Wasted</div>
+          <div class="kpi-value" id="kpiTime">5m 40s</div>
+          <div class="kpi-sub" id="kpiTurns">0 conversation turns captured</div>
+        </div>
+      </div>
+
+      <!-- Dual Layout Wrapper (turns into 2-col in Dual View) -->
+      <div id="layoutWrapper">
+        <div id="webMainCol">
+          <!-- Web Sub-Tabs -->
+          <div class="subtabs">
+            <button class="subtab active" data-subtab="live">🎯 Live Bait Simulator</button>
+            <button class="subtab" data-subtab="qa">💬 Q&amp;A Demo Guide (9)</button>
+            <button class="subtab" data-subtab="archive">🗂️ Case Archive</button>
+          </div>
+
+          <!-- LIVE SIMULATOR TAB -->
+          <div id="tab-live" class="web-grid">
+            <!-- Left: Scenarios & Personas -->
+            <div class="panel">
+              <div class="panel-head">
+                <div class="panel-title">🎭 Scam Scenarios</div>
+                <span class="badge badge-LOW" style="font-size:9px;">6 DEMOS</span>
+              </div>
+              <div class="panel-body">
+                <div class="scenario-list" id="scenarioList"></div>
+                <hr style="border:0;border-top:1px solid var(--border);margin:14px 0 12px;" />
+                <div class="panel-title" style="margin-bottom:4px;">🤖 AI Bait Persona</div>
+                <p style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">Choose who the AI pretends to be while extracting details:</p>
+                <div class="persona-grid" id="personaGrid"></div>
+              </div>
+            </div>
+
+            <!-- Center: Live Honeypot Chat -->
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title" id="chatTitle">Bank KYC / UPI Freeze</div>
+                  <div style="font-size:11px;color:var(--text-muted);" id="chatSubtitle">Impersonates a major bank threatening account suspension.</div>
+                </div>
+                <span class="badge badge-CRITICAL" id="chatBadge">CRITICAL</span>
+              </div>
+
+              <div class="chat-toolbar">
+                <button class="btn btn-primary btn-sm" id="btnAutoPlay">▶ Auto-Play Demo</button>
+                <button class="btn btn-sm" id="btnNextTurn">⏭ Next Turn</button>
+                <button class="btn btn-green btn-sm" id="btnSaveCase">💾 Archive Case</button>
+                <button class="btn btn-danger btn-sm" id="btnResetChat">↺ Reset</button>
+              </div>
+
+              <div class="chat-stream" id="chatStream"></div>
+
+              <div class="quick-prompts" id="quickPrompts" title="Click a sample scammer message to send it"></div>
+
+              <form class="chat-input-bar" id="chatForm">
+                <input type="text" class="chat-input" id="scammerInput" placeholder="Act as scammer: paste a scam message (e.g. UPI ID, phone, link)..." autocomplete="off" />
+                <button type="submit" class="btn btn-primary">Send &amp; Bait</button>
+              </form>
+            </div>
+
+            <!-- Right: Live Extracted Intelligence -->
+            <div class="panel">
+              <div class="panel-head">
+                <div class="panel-title">🔍 Extracted Scammer Details</div>
+                <span class="offline-pill" style="font-size:9.5px;">LIVE REGEX AI</span>
+              </div>
+              <div class="panel-body">
+                <div class="risk-meter-box">
+                  <div class="risk-row">
+                    <div>
+                      <div style="font-size:10.5px;color:var(--text-muted);text-transform:uppercase;font-weight:700;">Classification</div>
+                      <div style="font-size:13px;font-weight:700;color:#fff;" id="intelType">—</div>
+                    </div>
+                    <div class="risk-score" id="intelScore" style="color:var(--red);">0</div>
+                  </div>
+                  <div class="risk-bar">
+                    <div class="risk-fill" id="intelBar" style="width:0%;background:linear-gradient(90deg,#f59e0b,#f43f5e);"></div>
+                  </div>
+                </div>
+
+                <div id="iocContainer"></div>
+
+                <div style="display:flex;gap:8px;margin-top:12px;">
+                  <button class="btn btn-primary btn-sm" style="flex:1;justify-content:center;" id="btnCopyIOCs">📋 Copy IOCs</button>
+                  <button class="btn btn-sm" style="flex:1;justify-content:center;" id="btnViewJSON">{ } View JSON</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Q&A DEMO GUIDE TAB -->
+          <div id="tab-qa" class="hidden">
+            <div class="panel" style="margin-bottom:14px;">
+              <div class="panel-body" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                <div>
+                  <div style="font-size:15px;font-weight:800;">Interactive Q&amp;A &amp; Jury Presentation Demo</div>
+                  <p style="font-size:12.5px;color:var(--text-muted);">Click any question below to reveal the answer — includes Architecture, AI Logic, Detection, Safety &amp; Roadmap.</p>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-sm btn-primary" id="btnExpandAllQA">Expand All</button>
+                  <button class="btn btn-sm" id="btnCollapseAllQA">Collapse All</button>
+                </div>
+              </div>
+            </div>
+            <div class="qa-controls" id="qaFilters"></div>
+            <div class="qa-grid" id="qaGrid"></div>
+          </div>
+
+          <!-- CASE ARCHIVE TAB -->
+          <div id="tab-archive" class="hidden">
+            <div class="panel">
+              <div class="panel-head">
+                <div class="panel-title">🗂️ Captured Scammer Case Archive</div>
+                <input type="text" class="chat-input" id="archiveSearch" placeholder="Search scam type, UPI, phone..." style="max-width:260px;padding:6px 10px;font-size:12px;" />
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Case ID</th>
+                      <th>Scam Type</th>
+                      <th>AI Persona</th>
+                      <th>Risk</th>
+                      <th>Channel</th>
+                      <th>Captured Identifiers</th>
+                      <th>Time Wasted</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="archiveBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Embedded Phone Preview (shown in Dual & Mobile views) -->
+        <aside id="phoneCol" class="phone-stage hidden">
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);">
+            <span class="dot-pulse"></span>
+            <strong>Live Mobile App Preview</strong> — synced instantly with Web Dashboard
+          </div>
+          <div class="phone-frame">
+            <iframe id="mobileFrame" class="phone-screen" src="mobile.html" title="TrapAI Mobile Application Preview"></iframe>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- JSON / Report Modal -->
+  <div class="modal-backdrop" id="reportModal">
+    <div class="modal">
+      <div class="panel-head">
+        <div class="panel-title">📄 Cyber Cell Evidence Report (Simulated Export)</div>
+        <button class="btn btn-sm" id="btnCloseModal">✕ Close</button>
+      </div>
+      <div class="panel-body">
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">
+          Structured intelligence payload ready for law enforcement portals (e.g., Cyber Crime Helpline 1930 / STIX threat feeds). Zero real user data included.
+        </p>
+        <pre id="reportPre"></pre>
+        <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end;">
+          <button class="btn" id="btnCopyReport">📋 Copy JSON</button>
+          <button class="btn btn-primary" id="btnDownloadReport">⬇ Download .json</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

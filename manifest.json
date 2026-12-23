@@ -1,0 +1,9 @@
+{
+  "name": "TrapAI — AI Honeypot Agent",
+  "short_name": "TrapAI",
+  "description": "Offline prototype: AI Honeypot Agent for collecting scammer details (Web & Mobile demo).",
+  "start_url": "./mobile.html",
+  "display": "standalone",
+  "background_color": "#070b14",
+  "theme_color": "#0b1222"
+}
